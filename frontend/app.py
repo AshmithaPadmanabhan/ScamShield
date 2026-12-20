@@ -3,15 +3,12 @@ import streamlit as st
 from backend.agent import run_agent
 
 
-# Page configuration
 st.set_page_config(
     page_title="ScamShield",
     page_icon="🛡️",
     layout="centered"
 )
 
-
-# Application heading
 st.title("🛡️ ScamShield")
 st.subheader("AI-Powered Personal Digital Safety Agent")
 
@@ -22,8 +19,6 @@ st.write(
 
 st.divider()
 
-
-# Message input
 st.header("Message Analysis")
 
 user_message = st.text_area(
@@ -32,8 +27,6 @@ user_message = st.text_area(
     height=180
 )
 
-
-# Analyse button
 if st.button("Analyse Message", type="primary"):
 
     if not user_message.strip():
@@ -41,21 +34,45 @@ if st.button("Analyse Message", type="primary"):
 
     else:
         with st.spinner("ScamShield is analysing your message..."):
-
             result = run_agent(user_message)
 
         if result["status"] == "success":
 
             st.success("Analysis completed!")
 
-            # Python detection results
+            # Risk assessment
+            st.header("🚨 Risk Assessment")
+
+            risk = result["risk_level"]
+
+            risk_colors = {
+                "LOW": "success",
+                "MEDIUM": "warning",
+                "HIGH": "error",
+                "CRITICAL": "error"
+            }
+
+            if risk == "LOW":
+                st.success(f"Risk Level: {risk}")
+            elif risk == "MEDIUM":
+                st.warning(f"Risk Level: {risk}")
+            else:
+                st.error(f"Risk Level: {risk}")
+
+            st.caption(
+                "Risk level is based on predefined Python detection "
+                "rules, not a verified probability of fraud."
+            )
+
+            # Python detection
+            st.divider()
             st.header("🔍 Python Detection Results")
 
             findings = result["python_findings"]
 
             if findings:
                 for finding in findings:
-                    st.write(
+                    st.markdown(
                         f"**{finding['category'].replace('_', ' ').title()}**"
                     )
                     st.code(finding["evidence"])
@@ -65,22 +82,19 @@ if st.button("Analyse Message", type="primary"):
                     "by the current detection rules."
                 )
 
-            # Gemini AI analysis
+            # Gemini analysis
             st.divider()
             st.header("🤖 AI Analysis")
 
             st.markdown(result["ai_analysis"])
 
             st.caption(
-                "This assessment is automated and may not identify "
-                "every scam. Absence of suspicious indicators does "
-                "not guarantee that a message is safe."
+                "Automated analysis may not identify every scam. "
+                "Absence of suspicious indicators does not guarantee safety."
             )
 
         else:
             st.error(result["message"])
 
-
 st.divider()
-
 st.caption("ScamShield | Stay Alert. Stay Safe.")
