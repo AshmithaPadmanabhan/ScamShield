@@ -21,14 +21,15 @@ PATTERNS = {
         r"\bfinal warning\b"
     ],
 
+    
     "prize_or_reward": [
         r"\byou have won\b",
-        r"\bcongratulations\b",
         r"\bclaim your prize\b",
         r"\bfree gift\b",
         r"\bcash prize\b",
         r"\breward points\b",
-        r"\blottery winner\b"
+        r"\blottery winner\b",
+        r"\bcongratulations.{0,50}(?:won|prize|reward|lottery|gift)\b"
     ],
 
     "sensitive_information": [
@@ -67,8 +68,10 @@ PATTERNS = {
         r"\bjob registration fee\b",
         r"\bpay to get the job\b",
         r"\bguaranteed job\b",
-        r"\bselected for the job\b"
-    ],
+        r"\bselected for (?:a|the) job\b",
+        r"\bregistration fee\b",
+        r"\bjob offer\b"
+   ],
 
     "phishing": [
         r"\bclick here to login\b",

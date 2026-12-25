@@ -12,6 +12,7 @@ from backend.detection_engine import (
 # 1. RISK ASSESSMENT
 # --------------------------------------------------
 
+
 def calculate_risk(findings, url_findings):
 
     categories = {
@@ -22,13 +23,6 @@ def calculate_risk(findings, url_findings):
         item["category"] for item in url_findings
     }
 
-    # Critical indicators
-    critical_categories = {
-        "sensitive_information",
-        "payment_demand"
-    }
-
-    # Strong suspicious indicators
     strong_categories = {
         "banking_scam",
         "job_scam",
@@ -37,7 +31,6 @@ def calculate_risk(findings, url_findings):
         "remote_access_request"
     }
 
-    # Structural URL warning indicators
     url_warning_categories = {
         "ip_address_url",
         "url_shortener",
@@ -47,30 +40,53 @@ def calculate_risk(findings, url_findings):
         "invalid_url"
     }
 
-    critical_count = len(categories & critical_categories)
-    strong_count = len(categories & strong_categories)
+    has_sensitive_info = (
+        "sensitive_information" in categories
+    )
 
-    has_urgency = "urgency" in categories
-    has_prize = "prize_or_reward" in categories
-    has_url_warning = bool(url_categories & url_warning_categories)
+    has_payment = (
+        "payment_demand" in categories
+    )
 
-    # CRITICAL
-    if critical_count >= 2:
-        return "CRITICAL"
+    has_urgency = (
+        "urgency" in categories
+    )
 
-    if critical_count >= 1 and (
+    has_prize = (
+        "prize_or_reward" in categories
+    )
+
+    strong_count = len(
+        categories & strong_categories
+    )
+
+    has_url_warning = bool(
+        url_categories & url_warning_categories
+    )
+
+    # CRITICAL: Sensitive information combined
+    # with another strong suspicious indicator.
+    if has_sensitive_info and (
         strong_count >= 1 or has_url_warning
     ):
         return "CRITICAL"
 
-    # HIGH
-    if critical_count >= 1:
+    # HIGH: Financial demands and suspicious
+    # recruitment or other scam indicators.
+    if has_payment and (
+        strong_count >= 1 or has_urgency
+    ):
+        return "HIGH"
+
+    if has_sensitive_info or has_payment:
         return "HIGH"
 
     if strong_count >= 2:
         return "HIGH"
 
-    if strong_count >= 1 and (has_urgency or has_prize):
+    if strong_count >= 1 and (
+        has_urgency or has_prize
+    ):
         return "HIGH"
 
     if has_prize and has_urgency:
@@ -86,10 +102,8 @@ def calculate_risk(findings, url_findings):
     if len(categories) >= 2:
         return "MEDIUM"
 
-    # LOW means no strong indicators were found.
-    # It does NOT guarantee that the message is safe.
+    # LOW does not mean guaranteed safe.
     return "LOW"
-
 
 # --------------------------------------------------
 # 2. REMOVE DUPLICATE FINDINGS
@@ -154,7 +168,42 @@ def run_agent(user_message):
         )
 
         # Step 5: Gemini AI analysis
-        ai_analysis = analyze_message(user_message)
+        ai_analysis_structured = analyze_message(user_message)
+
+        # Keep a readable text version for the existing frontend
+        ai_analysis = f"""
+        ### SUMMARY
+
+        {ai_analysis_structured["summary"]}
+
+        ### GEMINI RISK ASSESSMENT
+
+        {ai_analysis_structured["risk_level"]}
+
+        ### SUSPICIOUS INDICATORS
+
+        """ + "\n".join(
+            f"- **{item['category']}**: {item['evidence']} — {item['explanation']}"
+            for item in ai_analysis_structured["indicators"]
+        ) + """
+
+        ### RECOMMENDED ACTIONS
+
+        """ + "\n".join(
+            f"- {item}"
+            for item in ai_analysis_structured["recommendations"]
+        ) + """
+
+        ### LIMITATIONS
+
+        """ + "\n".join(
+            f"- {item}"
+            for item in ai_analysis_structured["limitations"]
+        )
+
+        risk_agreement = (
+            risk_level == ai_analysis_structured["risk_level"]
+        )
 
         # Step 6: Return structured result
         return {
@@ -170,6 +219,11 @@ def run_agent(user_message):
             "url_findings": url_findings,
 
             "ai_analysis": ai_analysis,
+            "ai_analysis_structured": ai_analysis_structured,
+
+            "gemini_risk_level": ai_analysis_structured["risk_level"],
+
+            "risk_assessment_agreement": risk_agreement,
 
             "total_message_indicators": len(findings),
 
