@@ -7,6 +7,8 @@ from backend.detection_engine import (
     analyze_url
 )
 
+from backend.url_threat_checker import check_urls
+
 
 # --------------------------------------------------
 # 1. RISK ASSESSMENT
@@ -36,7 +38,8 @@ def calculate_risk(findings, url_findings):
         "embedded_credentials",
         "punycode_hostname",
         "long_hostname",
-        "invalid_url"
+        "invalid_url",
+        "google_safe_browsing"
     }
 
     has_sensitive_info = (
@@ -63,10 +66,17 @@ def calculate_risk(findings, url_findings):
         url_categories & url_warning_categories
     )
 
+    google_threat_found = (
+        "google_safe_browsing" in url_categories
+    )
+
     if has_sensitive_info and (
         strong_count >= 1 or has_url_warning
     ):
         return "CRITICAL"
+
+    if google_threat_found:
+        return "HIGH"
 
     if has_payment and (
         strong_count >= 1 or has_urgency
@@ -116,7 +126,6 @@ def remove_duplicates(findings):
         )
 
         if key not in seen:
-
             seen.add(key)
             unique_findings.append(finding)
 
@@ -151,7 +160,7 @@ def run_agent(user_message):
         # Extract URLs
         urls = extract_urls(user_message)
 
-        # Analyse URLs
+        # Existing Python URL analysis
         url_findings = []
 
         for url in urls:
@@ -164,12 +173,6 @@ def run_agent(user_message):
             url_findings
         )
 
-        # Calculate Python risk
-        risk_level = calculate_risk(
-            findings,
-            url_findings
-        )
-
     except Exception as error:
 
         return {
@@ -178,7 +181,81 @@ def run_agent(user_message):
         }
 
     # ----------------------------------------------
-    # STEP 2: GEMINI AI ANALYSIS
+    # STEP 2: GOOGLE SAFE BROWSING
+    # ----------------------------------------------
+
+    safe_browsing_result = {
+        "status": "unavailable",
+        "threats": [],
+        "message": "Safe Browsing check was not completed."
+    }
+
+    safe_browsing_findings = []
+
+    if urls:
+
+        try:
+
+            safe_browsing_result = check_urls(urls)
+
+            # Convert Google's threat results
+            # into ScamShield findings.
+
+            if safe_browsing_result["status"] == "success":
+
+                for threat in safe_browsing_result.get(
+                    "threats", []
+                ):
+
+                    safe_browsing_findings.append({
+
+                        "category": "google_safe_browsing",
+
+                        "evidence": threat.get(
+                            "url", "Unknown URL"
+                        ),
+
+                        "threat_types": threat.get(
+                            "threatTypes", []
+                        ),
+
+                        "source": "Google Safe Browsing"
+
+                    })
+
+        except Exception as error:
+
+            safe_browsing_result = {
+                "status": "unavailable",
+                "threats": [],
+                "message": "Google Safe Browsing could not be reached.",
+                "error": str(error)
+            }
+
+    else:
+
+        safe_browsing_result = {
+            "status": "success",
+            "threats": [],
+            "message": "No URLs were detected in this message."
+        }
+
+    # Add Google findings to URL findings
+    url_findings.extend(safe_browsing_findings)
+
+    url_findings = remove_duplicates(url_findings)
+
+    # ----------------------------------------------
+    # STEP 3: CALCULATE PYTHON RISK
+    # ----------------------------------------------
+
+    risk_level = calculate_risk(
+        findings,
+        url_findings
+    )
+
+    # ----------------------------------------------
+    # STEP 4: GEMINI AI ANALYSIS
     # ----------------------------------------------
 
     ai_analysis_structured = None
@@ -195,7 +272,7 @@ def run_agent(user_message):
         gemini_error = str(error)
 
     # ----------------------------------------------
-    # STEP 3: PROCESS GEMINI RESULT
+    # STEP 5: PROCESS GEMINI RESULT
     # ----------------------------------------------
 
     if ai_analysis_structured is not None:
@@ -246,7 +323,7 @@ def run_agent(user_message):
         ai_analysis = None
 
     # ----------------------------------------------
-    # STEP 4: RETURN ANALYSIS
+    # STEP 6: RETURN ANALYSIS
     # ----------------------------------------------
 
     return {
@@ -261,6 +338,23 @@ def run_agent(user_message):
         "python_findings": findings,
 
         "url_findings": url_findings,
+
+        # Google Safe Browsing assessment
+        "safe_browsing_status": (
+            safe_browsing_result["status"]
+        ),
+
+        "safe_browsing_message": (
+            safe_browsing_result["message"]
+        ),
+
+        "safe_browsing_findings": (
+            safe_browsing_findings
+        ),
+
+        "total_safe_browsing_threats": len(
+            safe_browsing_findings
+        ),
 
         # Gemini assessment
         "ai_analysis_available": (
