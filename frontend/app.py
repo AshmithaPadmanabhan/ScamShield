@@ -3,7 +3,9 @@ import streamlit as st
 from backend.agent import run_agent
 
 
-# ---------------- PAGE CONFIGURATION ----------------
+# --------------------------------------------------
+# 1. PAGE CONFIGURATION
+# --------------------------------------------------
 
 st.set_page_config(
     page_title="ScamShield | Digital Safety",
@@ -13,7 +15,9 @@ st.set_page_config(
 )
 
 
-# ---------------- CUSTOM STYLING ----------------
+# --------------------------------------------------
+# 2. CUSTOM STYLING
+# --------------------------------------------------
 
 st.markdown("""
 <style>
@@ -25,21 +29,20 @@ html, body, [class*="css"] {
 }
 
 .stApp {
-    background-color: #F5F7FC;
+    background: #F4F7FC;
 }
 
 [data-testid="stSidebar"] {
-    background: linear-gradient(180deg, #101B35, #172747);
+    background: #111D35;
 }
 
 [data-testid="stSidebar"] * {
-    color: #FFFFFF !important;
+    color: white;
 }
 
 .brand {
-    font-size: 27px;
+    font-size: 28px;
     font-weight: 800;
-    color: #FFFFFF;
     letter-spacing: -1px;
 }
 
@@ -48,80 +51,73 @@ html, body, [class*="css"] {
 }
 
 .sidebar-caption {
-    color: #A9B8D0 !important;
-    font-size: 12px;
+    color: #A8B8D0 !important;
+    font-size: 11px;
+    letter-spacing: 1.5px;
 }
 
-.main-heading {
-    font-size: 34px;
+.main-title {
+    font-size: 36px;
     font-weight: 800;
     color: #17233D;
-    letter-spacing: -1px;
+    letter-spacing: -1.5px;
 }
 
 .subtitle {
-    color: #64748B;
+    color: #718096;
     font-size: 15px;
 }
 
-.section-heading {
-    color: #17233D;
+.section-title {
     font-size: 21px;
     font-weight: 700;
+    color: #17233D;
 }
 
-.info-card {
-    background: #FFFFFF;
-    padding: 22px;
-    border: 1px solid #E5EAF3;
-    border-radius: 14px;
-    margin-bottom: 15px;
-}
-
-.risk-high {
-    background: #FFF1F0;
-    border: 1px solid #FECACA;
-    border-radius: 14px;
-    padding: 22px;
-}
-
-.risk-critical {
-    background: #FFE4E6;
-    border: 1px solid #FDA4AF;
-    border-radius: 14px;
-    padding: 22px;
-}
-
-.risk-medium {
-    background: #FFF8E7;
-    border: 1px solid #FDE68A;
-    border-radius: 14px;
-    padding: 22px;
+.risk-card {
+    border-radius: 15px;
+    padding: 24px;
+    margin: 12px 0;
 }
 
 .risk-low {
     background: #ECFDF5;
     border: 1px solid #A7F3D0;
-    border-radius: 14px;
-    padding: 22px;
+}
+
+.risk-medium {
+    background: #FFF8E7;
+    border: 1px solid #FDE68A;
+}
+
+.risk-high {
+    background: #FFF1F0;
+    border: 1px solid #FECACA;
+}
+
+.risk-critical {
+    background: #FFE4E6;
+    border: 1px solid #FDA4AF;
 }
 
 .risk-label {
     color: #64748B;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
 }
 
 .risk-value {
-    font-size: 30px;
+    font-size: 34px;
     font-weight: 800;
+    color: #17233D;
     margin-top: 5px;
 }
 
 .stTextArea textarea {
-    background: #FFFFFF;
-    border: 1px solid #DCE3EF;
+    background: white;
     border-radius: 12px;
+    border: 1px solid #DCE3EF;
     font-size: 15px;
 }
 
@@ -130,7 +126,7 @@ html, body, [class*="css"] {
     color: white;
     border: none;
     border-radius: 10px;
-    padding: 10px 25px;
+    padding: 11px 20px;
     font-weight: 700;
     width: 100%;
 }
@@ -138,21 +134,30 @@ html, body, [class*="css"] {
 .stButton button:hover {
     background: #1D4ED8;
     color: white;
-    border: none;
 }
 
 .footer {
     text-align: center;
     color: #94A3B8;
     font-size: 12px;
-    padding: 25px;
+    padding: 30px;
 }
 
 </style>
 """, unsafe_allow_html=True)
 
 
-# ---------------- SIDEBAR ----------------
+# --------------------------------------------------
+# 3. SESSION STATE
+# --------------------------------------------------
+
+if "analysis_result" not in st.session_state:
+    st.session_state.analysis_result = None
+
+
+# --------------------------------------------------
+# 4. SIDEBAR
+# --------------------------------------------------
 
 with st.sidebar:
 
@@ -169,69 +174,73 @@ with st.sidebar:
     st.divider()
 
     st.markdown("### Navigation")
-    st.markdown("🏠  Dashboard")
-    st.markdown("🔍  Message Analysis")
-    st.markdown("🔗  URL Security")
-    st.markdown("📧  Email Security")
+    st.markdown("🏠 Dashboard")
+    st.markdown("🔍 Message Analysis")
+    st.markdown("🔗 URL Security")
+    st.markdown("📧 Email Security")
 
     st.divider()
 
-    st.markdown("### About ScamShield")
+    st.markdown("### System Status")
+    st.success("Python Detection Engine")
+
     st.caption(
-        "An AI-powered digital safety assistant "
-        "designed to identify suspicious online messages."
+        "Gemini AI availability is checked during analysis."
     )
 
     st.divider()
 
-    st.markdown("🟢 AI Engine")
-    st.caption("Gemini API connected through backend")
+    st.markdown("### About ScamShield")
+
+    st.caption(
+        "An AI-powered digital safety assistant "
+        "that analyses suspicious messages and "
+        "potential online threats."
+    )
 
 
-# ---------------- MAIN HEADER ----------------
+# --------------------------------------------------
+# 5. MAIN HEADER
+# --------------------------------------------------
 
 st.markdown(
-    '<div class="main-heading">Digital Safety Dashboard</div>',
+    '<div class="main-title">Digital Safety Dashboard</div>',
     unsafe_allow_html=True
 )
 
 st.markdown(
-    '<div class="subtitle">Your intelligent assistant for detecting '
-    'suspicious messages and potential online scams.</div>',
+    '<div class="subtitle">Analyse suspicious messages. '
+    'Understand potential threats. Stay protected.</div>',
     unsafe_allow_html=True
 )
 
 st.write("")
 
 
-# ---------------- MESSAGE ANALYSIS ----------------
+# --------------------------------------------------
+# 6. MESSAGE INPUT
+# --------------------------------------------------
 
 st.markdown(
-    '<div class="section-heading">🔍 Message Analysis</div>',
+    '<div class="section-title">🔍 Message Analysis</div>',
     unsafe_allow_html=True
 )
 
-st.markdown(
-    "Paste a suspicious SMS, email or online message below. "
-    "ScamShield will analyse it using Python detection and Gemini AI."
+st.write(
+    "Enter an SMS, email, job offer or suspicious online message."
 )
 
 user_message = st.text_area(
-    "Message content",
-    placeholder="Example: Congratulations! You have won a prize. Click here to claim...",
-    height=170,
+    "Message",
+    placeholder=(
+        "Example: Congratulations! You have been selected "
+        "for a job. Pay a registration fee immediately..."
+    ),
+    height=150,
     label_visibility="collapsed"
 )
 
-analyse_button = st.button(
-    "🔍  Analyse Message",
-    type="primary"
-)
-
-
-# ---------------- ANALYSIS PROCESSING ----------------
-
-if analyse_button:
+if st.button("🔍 Analyse Message", type="primary"):
 
     if not user_message.strip():
 
@@ -243,111 +252,358 @@ if analyse_button:
 
             result = run_agent(user_message)
 
-        if result["status"] == "success":
+        st.session_state.analysis_result = result
 
-            st.success("Analysis completed successfully!")
 
-            risk = result["risk_level"]
+# --------------------------------------------------
+# 7. DISPLAY RESULTS
+# --------------------------------------------------
 
-            risk_classes = {
-                "LOW": "risk-low",
-                "MEDIUM": "risk-medium",
-                "HIGH": "risk-high",
-                "CRITICAL": "risk-critical"
-            }
+result = st.session_state.analysis_result
 
-            risk_class = risk_classes.get(risk, "risk-medium")
+if result:
 
-            st.write("")
+    if result["status"] == "error":
 
-            # RISK ASSESSMENT
+        st.error(result["message"])
 
-            st.markdown(
-                f"""
-                <div class="{risk_class}">
-                    <div class="risk-label">OVERALL RISK ASSESSMENT</div>
-                    <div class="risk-value">{risk}</div>
-                    <p>Based on predefined Python detection rules.</p>
+    else:
+
+        st.divider()
+
+        # ------------------------------------------
+        # 8. OVERALL RISK
+        # ------------------------------------------
+
+        st.markdown(
+            '<div class="section-title">📊 Security Overview</div>',
+            unsafe_allow_html=True
+        )
+
+        risk = result["risk_level"]
+
+        risk_classes = {
+            "LOW": "risk-low",
+            "MEDIUM": "risk-medium",
+            "HIGH": "risk-high",
+            "CRITICAL": "risk-critical"
+        }
+
+        risk_class = risk_classes.get(
+            risk, "risk-medium"
+        )
+
+        st.markdown(
+            f"""
+            <div class="risk-card {risk_class}">
+                <div class="risk-label">
+                    PYTHON OVERALL RISK ASSESSMENT
                 </div>
-                """,
-                unsafe_allow_html=True
+                <div class="risk-value">{risk}</div>
+                <p>
+                    Based on predefined detection patterns
+                    and risk-assessment rules.
+                </p>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+        st.caption(
+            "This is a heuristic assessment, not a verified "
+            "probability of fraud. LOW does not guarantee safety."
+        )
+
+        # ------------------------------------------
+        # 9. METRICS
+        # ------------------------------------------
+
+        col1, col2, col3 = st.columns(3)
+
+        with col1:
+            st.metric(
+                "Message Indicators",
+                result["total_message_indicators"]
             )
+
+        with col2:
+            st.metric(
+                "URL Indicators",
+                result["total_url_indicators"]
+            )
+
+        with col3:
+            st.metric(
+                "Detection Categories",
+                len(result["detected_categories"])
+            )
+
+        st.divider()
+
+        # ------------------------------------------
+        # 10. PYTHON VS GEMINI
+        # ------------------------------------------
+
+        st.markdown(
+            '<div class="section-title">🧠 Detection Intelligence</div>',
+            unsafe_allow_html=True
+        )
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+
+            st.markdown("#### Python Detection")
+
+            st.subheader(result["risk_level"])
 
             st.caption(
-                "This is a heuristic assessment, not a verified "
-                "probability of fraud."
+                "Rule-based detection engine"
             )
 
-            st.write("")
+        with col2:
 
-            # DETECTION RESULTS
+            st.markdown("#### Gemini AI")
 
-            st.markdown(
-                '<div class="section-heading">🧠 Detection Intelligence</div>',
-                unsafe_allow_html=True
-            )
+            if result["ai_analysis_available"]:
 
-            findings = result["python_findings"]
-
-            col1, col2 = st.columns(2)
-
-            with col1:
-                st.markdown('<div class="info-card">', unsafe_allow_html=True)
-                st.metric("Detected indicators", len(findings))
-                st.markdown('</div>', unsafe_allow_html=True)
-
-            with col2:
-                st.markdown('<div class="info-card">', unsafe_allow_html=True)
-                st.metric(
-                    "Unique categories",
-                    len(set(item["category"] for item in findings))
+                st.subheader(
+                    result["gemini_risk_level"]
                 )
-                st.markdown('</div>', unsafe_allow_html=True)
 
-            with st.expander("View Python detection evidence", expanded=True):
+                st.caption(
+                    "AI-based message interpretation"
+                )
 
-                if findings:
+            else:
 
-                    for finding in findings:
+                st.subheader("Unavailable")
 
-                        category = finding["category"].replace(
-                            "_", " "
-                        ).title()
+                st.caption(
+                    "Gemini could not complete this analysis."
+                )
 
-                        st.markdown(f"**{category}**")
-                        st.code(finding["evidence"])
+        # Agreement status
 
-                else:
-                    st.info("No suspicious patterns detected by current rules.")
+        if result["ai_analysis_available"]:
 
-            # GEMINI ANALYSIS
+            if result["risk_assessment_agreement"]:
 
-            st.markdown(
-                '<div class="section-heading">🤖 Gemini AI Analysis</div>',
-                unsafe_allow_html=True
-            )
+                st.success(
+                    "Python and Gemini returned the same risk level."
+                )
 
-            with st.container(border=True):
-                st.markdown(result["ai_analysis"])
+            else:
 
-            # SAFETY NOTICE
-
-            st.info(
-                "Safety reminder: Do not click suspicious links or "
-                "share OTPs, passwords or banking information."
-            )
+                st.warning(
+                    "Python and Gemini returned different risk levels. "
+                    "Review the evidence carefully."
+                )
 
             st.caption(
-                "Automated assessments have limitations. "
-                "No suspicious indicators does not guarantee safety."
+                "Agreement does not establish correctness."
             )
 
         else:
 
-            st.error(result["message"])
+            st.warning(
+                "Gemini AI is temporarily unavailable. "
+                "The Python detection results are still available."
+            )
+
+            st.caption(
+                "Technical detail: " +
+                str(result["gemini_error"])
+            )
+
+        st.divider()
+
+        # ------------------------------------------
+        # 11. PYTHON EVIDENCE
+        # ------------------------------------------
+
+        st.markdown(
+            '<div class="section-title">🔎 Suspicious Evidence</div>',
+            unsafe_allow_html=True
+        )
+
+        findings = result["python_findings"]
+
+        with st.expander(
+            "View Python detection evidence",
+            expanded=True
+        ):
+
+            if findings:
+
+                for finding in findings:
+
+                    category = finding["category"].replace(
+                        "_", " "
+                    ).title()
+
+                    st.markdown(f"**{category}**")
+
+                    st.code(
+                        finding["evidence"],
+                        language="text"
+                    )
+
+            else:
+
+                st.info(
+                    "No suspicious patterns were detected "
+                    "by the current Python rules."
+                )
+
+        # ------------------------------------------
+        # 12. URL SECURITY
+        # ------------------------------------------
+
+        st.markdown(
+            '<div class="section-title">🔗 URL Security Analysis</div>',
+            unsafe_allow_html=True
+        )
+
+        url_findings = result["url_findings"]
+
+        if url_findings:
+
+            for finding in url_findings:
+
+                category = finding["category"].replace(
+                    "_", " "
+                ).title()
+
+                st.warning(
+                    f"**{category}** — {finding['evidence']}"
+                )
+
+        else:
+
+            st.info(
+                "No URL security indicators were detected. "
+                "This does not establish that a link is safe."
+            )
+
+        st.caption(
+            "Current URL analysis checks URL structure only. "
+            "It does not open websites or verify them against "
+            "external threat-intelligence databases."
+        )
+
+        st.divider()
+
+        # ------------------------------------------
+        # 13. GEMINI RESULTS
+        # ------------------------------------------
+
+        st.markdown(
+            '<div class="section-title">🤖 Gemini AI Analysis</div>',
+            unsafe_allow_html=True
+        )
+
+        if result["ai_analysis_available"]:
+
+            ai = result["ai_analysis_structured"]
+
+            st.markdown("#### Summary")
+
+            st.write(ai["summary"])
+
+            st.markdown("#### AI-Identified Indicators")
+
+            if ai["indicators"]:
+
+                for item in ai["indicators"]:
+
+                    with st.container(border=True):
+
+                        st.markdown(
+                            f"**{item['category']}**"
+                        )
+
+                        st.markdown(
+                            f"Evidence: {item['evidence']}"
+                        )
+
+                        st.write(
+                            item["explanation"]
+                        )
+
+            else:
+
+                st.info(
+                    "Gemini did not identify specific "
+                    "suspicious indicators."
+                )
+
+            # Recommendations
+
+            st.markdown("#### Recommended Actions")
+
+            for recommendation in ai["recommendations"]:
+
+                st.markdown(
+                    f"- {recommendation}"
+                )
+
+            # Limitations
+
+            with st.expander("Analysis Limitations"):
+
+                for limitation in ai["limitations"]:
+
+                    st.markdown(
+                        f"- {limitation}"
+                    )
+
+        else:
+
+            st.info(
+                "AI-generated explanations and recommendations "
+                "are unavailable for this analysis because "
+                "Gemini did not respond."
+            )
+
+            st.markdown("#### General Safety Recommendations")
+
+            st.markdown(
+                "- Do not pay unexpected registration or processing fees."
+            )
+
+            st.markdown(
+                "- Do not share OTPs, passwords, PINs or banking details."
+            )
+
+            st.markdown(
+                "- Verify the sender or organisation independently."
+            )
+
+            st.markdown(
+                "- Avoid opening suspicious links or attachments."
+            )
+
+            st.caption(
+                "These are general precautions, not Gemini-generated "
+                "recommendations for this particular message."
+            )
+
+        # ------------------------------------------
+        # 14. SAFETY NOTICE
+        # ------------------------------------------
+
+        st.divider()
+
+        st.info(
+            "Stay alert: Automated assessments have limitations. "
+            "Always verify suspicious requests independently."
+        )
 
 
-# ---------------- FOOTER ----------------
+# --------------------------------------------------
+# 15. FOOTER
+# --------------------------------------------------
 
 st.markdown(
     """
